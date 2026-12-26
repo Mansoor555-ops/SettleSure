@@ -1,22 +1,26 @@
 # SettleSure — Security Design
 
-> [!NOTE]
-> SettleSure is an **educational simulation**, not a production banking system. Security controls are designed to teach core banking security principles (least privilege, dual control, integrity, and auditability) without overcomplicating the local dev setup.
+> **Scope**: Educational banking simulation demonstrating least privilege, dual control, webhook integrity, and immutable auditing.
 
-## 1. Core Security Principles
+## 1. Role-Based Access Control (Spring Security + BCrypt)
 
-1. **Maker-Checker Dual Control (`approval` module)**:
-   - Sensitive operations—manual outcome override (`AMBIGUOUS -> CONFIRMED_SUCCESS/FAILURE`), forced refund, operational loss write-off, or manual suspense clearance—cannot be executed by a single operator.
-   - **Maker** submits an `ApprovalRequest` with a justification note.
-   - **Checker** (a different user) reviews the evidence and approves or rejects.
-   - **Database Invariant**: `CHECK (maker_id <> checker_id)` enforced at both service and PostgreSQL level.
-2. **Webhook Authenticity (HMAC-SHA256)**:
-   - SimRail signs async webhook callbacks using a shared HMAC-SHA256 secret (`X-SimRail-Signature`).
-   - SettleSure verifies the signature before persisting to `inbox_events`, preventing spoofed callbacks.
-3. **Database Schema Least Privilege**:
-   - `settlesure_app` DB role has read/write access **only** to `settlesure` schema, and **no** `UPDATE`/`DELETE` on `journal_entries`, `journal_lines`, or `audit_logs` (enforced by privileges/triggers).
-   - `settlesure_app` has **zero** access to `simrail` schema.
-4. **Immutable Audit Trail (`audit` module)**:
-   - Every API call, state transition, Maker-Checker decision, and reconciliation override writes an append-only `audit_logs` row with `actor_id`, `action`, `correlation_id`, `before_state`, and `after_state`.
-5. **Local Auth Simplicity**:
-   - Phase 1 uses Spring Security with simple role-based users (`ROLE_OPERATOR`, `ROLE_MAKER`, `ROLE_CHECKER`, `ROLE_AUDITOR`) via HTTP Basic or dev JWT, keeping setup lightweight.
+Users are stored in `settlesure.bank_users` with BCrypt-hashed passwords and distinct roles:
+- `CUSTOMER`: Accesses `/api/v1/customer/**` (own account balance, beneficiaries, transfers, CSV statement). Blocked (`403 Forbidden`) from Operations Console endpoints (`/api/v1/ui/**`, `/api/v1/monitoring/**`).
+- `OPERATOR`: Accesses Operations Console, reconciliation, and exception handling. Cannot approve Maker-Checker requests.
+- `MAKER`: Proposes manual resolutions (`FORCE_REFUND`) via `ApprovalService.propose(...)`.
+- `CHECKER`: Approves or rejects pending `approval_requests` (`ROLE_CHECKER` required).
+
+## 2. Maker-Checker Dual Control (`approval` module)
+
+- Sensitive overrides cannot be executed by a single user.
+- **Database Invariant**: `CHECK (checker_id IS NULL OR maker_id <> checker_id)` enforced in PostgreSQL alongside service-level validation in `JdbcApprovalService`.
+
+## 3. Webhook Authenticity (HMAC-SHA256)
+
+- Incoming callbacks to `POST /api/v1/webhooks/simrail` are verified against `X-SimRail-Signature` using constant-time `MessageDigest.isEqual(...)` before recording into `inbox_events`.
+
+## 4. Database Schema Least Privilege
+
+- `settlesure_app` owns `settlesure` schema and has **zero** privileges on `simrail`.
+- `BEFORE UPDATE OR DELETE` triggers block mutations on `journal_entries`, `journal_lines`, and `audit_logs`.
+- `oracle_ro` holds read-only `SELECT` privileges across both schemas strictly for test verification.

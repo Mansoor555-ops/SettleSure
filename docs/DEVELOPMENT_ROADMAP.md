@@ -1,27 +1,8 @@
-# SettleSure — Incremental Development Roadmap
+# SettleSure — Implementation Milestones
 
-Designed for a **third-year IT engineering student** to learn each concept step-by-step while building a working, testable system on an 8 GB RAM laptop.
-
-## Phase 1: Skeleton & Core Ledger (Weeks 1–2)
-- **Learn**: Maven multi-module structure, Java 21 records, native PostgreSQL 16 + Flyway, Spring `JdbcClient` / `JdbcTemplate`, Double-Entry Accounting, INR minor units (paise) & currency exponent config.
-- **Build**: `ledger` module (`ledger_accounts`, `account_balances`, `journal_entries`, `journal_lines`), immutability & deferred balance triggers, Trial Balance query, JUnit 5 tests against native PostgreSQL.
-
-## Phase 2: Payment Initiation & Idempotency (Weeks 3–4)
-- **Learn**: Spring Boot REST controllers, HTTP Idempotency-Key pattern, ACID transactions, pessimistic vs. optimistic locking.
-- **Build**: `instruction`, `idempotency`, and `audit` modules; reserve funds (`DR 2010 / CR 2020`); concurrency tests proving no overdrafts.
-
-## Phase 3: SimRail & Transactional Outbox Dispatch (Weeks 5–6)
-- **Learn**: Why network calls must stay outside DB transactions, Transactional Outbox pattern, `FOR UPDATE SKIP LOCKED`, Spring `RestClient`.
-- **Build**: Standalone `simrail` app (with hidden truth + `HAPPY_PATH`, `PROCESSED_RESPONSE_LOST`, `REQUEST_LOST`), `messaging` (Outbox), `dispatch`, and `rail` modules.
-
-## Phase 4: Evidence Ingestion, Resolution & Recovery (Weeks 7–8)
-- **Learn**: Webhook HMAC verification, Inbox deduplication, state machines, crash recovery.
-- **Build**: `evidence` and `resolution` modules, status polling with grace windows, startup crash recovery, and the **Independent Test Oracle**.
-
-## Phase 5: Settlement, 3-Way Reconciliation & Maker-Checker (Weeks 9–10)
-- **Learn**: Batch file parsing, 3-way reconciliation, dual-control workflows.
-- **Build**: `settlement`, `reconciliation`, `investigation`, `approval` (Maker-Checker), and `monitoring` modules.
-
-## Phase 6: Optional Kafka Extension (Post-Core)
-- **Learn**: Event streaming vs. DB outbox.
-- **Build**: Replace or augment internal outbox polling with Kafka once all core invariants pass.
+1. **Core Ledger (`ledger`)**: Maven multi-module structure, `Money` & `CurrencyConfig` (INR paise + currency exponents), Flyway `V1`, `JdbcClient` double-entry posting, immutability & deferred zero-sum triggers, concurrency overdraft tests. *(Implemented)*
+2. **Payment Initiation & Audit (`instruction`, `idempotency`, `audit`)**: Flyway `V2`, `Idempotency-Key` + SHA-256 payload hashing, 6-dimension lifecycle transitions, optimistic locking, immutable audit log. *(Implemented)*
+3. **SimRail & Outbox Dispatch (`simrail`, `messaging`, `dispatch`, `rail`)**: Standalone `simrail` simulator (`:8081`), Flyway `V3`, `FOR UPDATE SKIP LOCKED` outbox workers, `@Scheduled` background dispatch, non-transactional HTTP `RestClient`. *(Implemented)*
+4. **Evidence, Resolution & Oracle (`evidence`, `resolution`, `investigation`, `settlesure-oracle`)**: Flyway `V4`, HMAC-SHA256 webhook verification, inbox deduplication, contradiction escalation, crash recovery, read-only Oracle verification. *(Implemented)*
+5. **Settlement, 3-Way Reconciliation & Maker-Checker (`settlement`, `reconciliation`, `approval`, `monitoring`)**: Flyway `V5`, CSV parsing & validation, 3-way matching, dual-control approvals, Operations Console. *(Implemented)*
+6. **Customer Portal, RBAC & Kafka Bridge (`customer`, `security`, `messaging`)**: Flyway `V6`, Spring Security BCrypt RBAC, Customer Banking Portal (`/banking.html`), post-settlement returns (`1020`), ArchUnit boundary tests, optional `@Profile("kafka")` outbox bridge. *(Implemented)*
