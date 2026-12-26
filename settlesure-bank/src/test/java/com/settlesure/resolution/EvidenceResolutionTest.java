@@ -37,7 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class Phase4EvidenceResolutionTest {
+class EvidenceResolutionTest {
 
     @Autowired
     private MockMvc mockMvc;

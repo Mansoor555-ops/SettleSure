@@ -32,7 +32,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @ActiveProfiles("test")
-class Phase5ReconciliationApprovalTest {
+class ReconciliationApprovalTest {
 
     @Autowired
     private LedgerService ledgerService;

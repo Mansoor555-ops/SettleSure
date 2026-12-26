@@ -54,7 +54,7 @@ public class DispatchOutboxHandler implements OutboxEventHandler {
         PaymentAcceptedEvent payload = parse(message.payloadJson());
         UUID attemptId = UUID.randomUUID();
 
-        // TX 1: Persist DISPATCH_PENDING BEFORE any network call
+        // Persist DISPATCH_PENDING before making the HTTP call
         Boolean shouldSend = txTemplate.execute(status -> {
             PaymentInstructionView current = paymentService.getById(payload.paymentId());
             if (current.dispatchStatus() != DispatchStatus.NOT_DISPATCHED &&
@@ -79,14 +79,14 @@ public class DispatchOutboxHandler implements OutboxEventHandler {
             return;
         }
 
-        // Network call strictly OUTSIDE any database transaction
+        // Keep network I/O outside any database transaction
         RailDispatchResult result = simRailClient.sendPayment(
                 payload.railCorrelationKey(),
                 payload.amountMinor(),
                 payload.currency(),
                 payload.destinationRef());
 
-        // TX 2: Record outcome & emit evidence
+        // Record dispatch result and publish evidence
         txTemplate.executeWithoutResult(status -> {
             PaymentInstructionView current = paymentService.getById(payload.paymentId());
             DispatchStatus nextDispatch = switch (result.classification()) {

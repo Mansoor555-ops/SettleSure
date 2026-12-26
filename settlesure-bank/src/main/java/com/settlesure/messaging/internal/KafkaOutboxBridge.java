@@ -6,8 +6,7 @@ import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.stereotype.Component;
 
 /**
- * Optional Phase 6 Kafka extension: publishes outbox events to Kafka
- * when the 'kafka' Spring profile is active.
+ * Optional Kafka publisher for outbox events when the 'kafka' profile is enabled.
  */
 @Component
 @Profile("kafka")

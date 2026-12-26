@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 
 @SpringBootTest
 @ActiveProfiles("test")
-class Phase3OutboxDispatchTest {
+class OutboxDispatchTest {
 
     @Autowired
     private LedgerService ledgerService;

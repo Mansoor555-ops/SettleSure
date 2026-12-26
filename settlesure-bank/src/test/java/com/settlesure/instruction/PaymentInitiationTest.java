@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-class Phase2PaymentInitiationTest {
+class PaymentInitiationTest {
 
     @Autowired
     private MockMvc mockMvc;
