@@ -223,6 +223,11 @@ window.openInspector = async (paymentId) => {
                 <div class="dim-box"><span>Return</span>${st(p.returnStatus)}</div>
                 <div class="dim-box"><span>Exception</span>${st(p.investigationStatus)}</div>
             </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${p.instructionStatus === "ACCEPTED" && p.dispatchStatus === "NOT_DISPATCHED" ? `<button class="btn btn-secondary btn-sm" onclick="cancelPayment('${p.paymentId}')">Cancel Instruction</button>` : ""}
+                ${p.settlementStatus === "SETTLED" && p.returnStatus === "NONE" ? `<button class="btn btn-secondary btn-sm" onclick="triggerReturn('${p.paymentId}', 'return')">Record Return</button>` : ""}
+                ${p.returnStatus === "RETURN_RECEIVED" ? `<button class="btn btn-primary btn-sm" onclick="triggerReturn('${p.paymentId}', 'return-settle')">Settle Return (Nostro)</button>` : ""}
+            </div>
             <div>
                 <h3>Dispatch Attempts (${d.attempts.length})</h3>
                 ${d.attempts.map(a => `<div class="dim-box mono">#${a.attempt_number}: ${a.status} (${a.outcome_classification || "—"})</div>`).join("") || '<span class="muted">Not dispatched</span>'}
@@ -250,6 +255,24 @@ window.pollPayment = async (id) => {
     try {
         await api(`/api/v1/ui/payments/${id}/poll`, { method: "POST" });
         showToast("Status poll completed");
+        refreshAll();
+    } catch (e) { showToast(e.message, true); }
+};
+
+window.cancelPayment = async (id) => {
+    try {
+        await api(`/api/v1/payments/${id}/cancel`, { method: "POST" });
+        showToast("Payment cancelled and hold released");
+        window.closeModals();
+        refreshAll();
+    } catch (e) { showToast(e.message, true); }
+};
+
+window.triggerReturn = async (id, action) => {
+    try {
+        await api(`/api/v1/ui/payments/${id}/${action}`, { method: "POST" });
+        showToast(action === "return" ? "Return recorded (DR 1020 / CR 2010)" : "Return settled (DR 1010 / CR 1020)");
+        window.openInspector(id);
         refreshAll();
     } catch (e) { showToast(e.message, true); }
 };

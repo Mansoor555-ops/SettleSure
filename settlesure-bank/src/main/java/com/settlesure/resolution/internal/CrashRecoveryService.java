@@ -4,6 +4,8 @@ import com.settlesure.instruction.api.DispatchStatus;
 import com.settlesure.instruction.api.PaymentInstructionService;
 import com.settlesure.instruction.api.PaymentInstructionView;
 import com.settlesure.messaging.api.OutboxService;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ public class CrashRecoveryService {
         this.paymentService = paymentService;
     }
 
+    @EventListener(ApplicationReadyEvent.class)
     @Transactional
     public int recoverAfterCrash() {
         int outboxRecovered = outboxService.recoverStuckProcessing();
