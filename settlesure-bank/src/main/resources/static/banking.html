@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SettleSure — Customer Banking</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">SettleSure</span>
+            <span class="brand-sub">Personal Banking</span>
+        </div>
+        <nav class="nav">
+            <div class="nav-label">Account</div>
+            <button class="nav-link active">Overview &amp; Transfers</button>
+            <a class="nav-link" href="/index.html" style="text-decoration:none;">Operations Console &rarr;</a>
+        </nav>
+        <div class="sidebar-foot">
+            <div class="sys-row">
+                <span>Signed in</span>
+                <span id="cust-user" class="mono">—</span>
+            </div>
+            <div class="sys-row">
+                <span>Account</span>
+                <span id="cust-acct" class="mono">—</span>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="header">
+            <div class="header-left">
+                <h1>Customer Banking Portal</h1>
+            </div>
+            <div class="header-actions">
+                <a class="btn btn-secondary" href="/api/v1/customer/statement.csv" style="text-decoration:none;">Download Statement (CSV)</a>
+                <button id="btn-logout" class="btn btn-text">Sign Out</button>
+            </div>
+        </header>
+
+        <!-- LOGIN PANEL -->
+        <div id="login-panel" class="views">
+            <div class="surface pad" style="max-width:420px;margin:40px auto;">
+                <h2 style="margin:0 0 12px;font-size:16px;">Sign in to SettleSure Banking</h2>
+                <form id="form-login">
+                    <label>Username
+                        <input type="text" id="login-user" value="cust_rahul" required>
+                    </label>
+                    <label>Password
+                        <input type="password" id="login-pass" value="password" required>
+                    </label>
+                    <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Sign In</button>
+                </form>
+                <p class="muted" style="margin:12px 0 0;">Customers: <code>cust_rahul</code>, <code>cust_ananya</code> (password: <code>password</code>)</p>
+            </div>
+        </div>
+
+        <!-- PORTAL CONTENT -->
+        <div id="portal-content" class="views hidden">
+            <section class="metrics-bar" style="margin-bottom:20px;border:1px solid var(--border);border-radius:8px;">
+                <div class="metric">
+                    <span class="metric-label">Available Balance</span>
+                    <span class="metric-val ok" id="cust-balance">₹0.00</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Account ID</span>
+                    <span class="metric-val" id="cust-acct-kpi">—</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Saved Beneficiaries</span>
+                    <span class="metric-val" id="cust-benef-count">0</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Recent Transfers</span>
+                    <span class="metric-val" id="cust-tx-count">0</span>
+                </div>
+            </section>
+
+            <div class="split" style="margin-bottom:20px;">
+                <div class="surface pad">
+                    <div class="surface-title" style="margin-bottom:12px;">Send Money</div>
+                    <form id="form-transfer">
+                        <label>Beneficiary Reference
+                            <input type="text" id="tx-dest" value="BENEF-HDFC-9921" required>
+                        </label>
+                        <label>Amount (Paise &middot; 15000 = ₹150.00)
+                            <input type="number" id="tx-amount" value="15000" min="1" required>
+                        </label>
+                        <button type="submit" class="btn btn-primary">Send Payment</button>
+                    </form>
+                </div>
+
+                <div class="surface pad">
+                    <div class="surface-title" style="margin-bottom:12px;">Add Beneficiary</div>
+                    <form id="form-benef">
+                        <label>Beneficiary Reference
+                            <input type="text" id="b-ref" placeholder="BENEF-SBI-1022" required>
+                        </label>
+                        <label>Display Name
+                            <input type="text" id="b-name" placeholder="Priya Nair" required>
+                        </label>
+                        <label>Bank Name
+                            <input type="text" id="b-bank" placeholder="State Bank of India" required>
+                        </label>
+                        <button type="submit" class="btn btn-secondary">Save Beneficiary</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="surface">
+                <div class="surface-head"><span class="surface-title">Your Transfers</span></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                        <tr><th>Reference</th><th>Beneficiary</th><th class="num">Amount</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="cust-tx-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div id="toast" class="toast hidden"></div>
+<script src="/banking.js"></script>
+</body>
+</html>

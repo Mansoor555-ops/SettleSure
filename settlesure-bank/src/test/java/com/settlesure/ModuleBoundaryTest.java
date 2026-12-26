@@ -15,7 +15,7 @@ class ModuleBoundaryTest {
             "instruction", "idempotency", "dispatch", "rail",
             "evidence", "resolution", "ledger", "settlement",
             "reconciliation", "investigation", "approval", "audit",
-            "messaging", "monitoring"
+            "messaging", "monitoring", "security", "customer"
     );
 
     @Test

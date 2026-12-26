@@ -3,6 +3,7 @@ package com.settlesure.monitoring.internal;
 import com.settlesure.approval.api.ApprovalService;
 import com.settlesure.instruction.api.PaymentInstructionService;
 import com.settlesure.instruction.api.PaymentInstructionView;
+import com.settlesure.instruction.api.ReturnStatus;
 import com.settlesure.investigation.api.InvestigationService;
 import com.settlesure.ledger.api.Direction;
 import com.settlesure.ledger.api.JournalLineRequest;
@@ -16,6 +17,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 
@@ -167,12 +169,13 @@ public class UiDashboardController {
     }
 
     @PostMapping("/approvals/propose")
-    public Map<String, Object> proposeApproval(@RequestBody Map<String, String> req) {
+    public Map<String, Object> proposeApproval(@RequestBody Map<String, String> req, Authentication auth) {
         UUID caseId = UUID.fromString(req.get("caseId"));
+        String makerId = auth != null ? auth.getName() : req.get("makerId");
         UUID approvalId = approvalService.propose(
                 caseId,
                 req.getOrDefault("actionType", "FORCE_REFUND"),
-                req.get("makerId"),
+                makerId,
                 req.getOrDefault("justification", "Manual resolution"));
         return Map.of("approvalId", approvalId);
     }
@@ -236,12 +239,47 @@ public class UiDashboardController {
         }
     }
 
+    @PostMapping("/payments/{paymentId}/return")
+    public PaymentInstructionView recordReturn(@PathVariable UUID paymentId) {
+        PaymentInstructionView p = paymentService.getById(paymentId);
+        PaymentInstructionView updated = paymentService.transitionReturn(paymentId, p.version(), ReturnStatus.RETURN_RECEIVED);
+        ledgerService.postJournal(new PostJournalCommand(
+                "return-rcvd-" + paymentId,
+                paymentId,
+                p.currency(),
+                "RETURN_RECEIVED",
+                "Post-settlement return credited to customer " + p.clientReference(),
+                List.of(
+                        new JournalLineRequest("1020", "DEFAULT", Direction.DEBIT, p.amountMinor()),
+                        new JournalLineRequest("2010", p.sourceAccountId(), Direction.CREDIT, p.amountMinor())
+                )));
+        return updated;
+    }
+
+    @PostMapping("/payments/{paymentId}/return-settle")
+    public PaymentInstructionView settleReturn(@PathVariable UUID paymentId) {
+        PaymentInstructionView p = paymentService.getById(paymentId);
+        PaymentInstructionView updated = paymentService.transitionReturn(paymentId, p.version(), ReturnStatus.RETURN_SETTLED);
+        ledgerService.postJournal(new PostJournalCommand(
+                "return-settle-" + paymentId,
+                paymentId,
+                p.currency(),
+                "RETURN_SETTLED",
+                "Nostro credit matched for return " + p.clientReference(),
+                List.of(
+                        new JournalLineRequest("1010", "DEFAULT", Direction.DEBIT, p.amountMinor()),
+                        new JournalLineRequest("1020", "DEFAULT", Direction.CREDIT, p.amountMinor())
+                )));
+        return updated;
+    }
+
     @PostMapping("/approvals/{approvalId}/decide")
     public ResponseEntity<?> decideApproval(
             @PathVariable UUID approvalId,
-            @RequestBody Map<String, Object> req) {
+            @RequestBody Map<String, Object> req,
+            Authentication auth) {
         try {
-            String checkerId = (String) req.get("checkerId");
+            String checkerId = auth != null ? auth.getName() : (String) req.get("checkerId");
             boolean approved = Boolean.TRUE.equals(req.get("approved"));
             approvalService.decide(approvalId, checkerId, approved);
             return ResponseEntity.ok(Map.of("status", approved ? "APPROVED" : "REJECTED"));

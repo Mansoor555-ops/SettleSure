@@ -28,9 +28,20 @@
 
             <div class="nav-label">Controls</div>
             <button class="nav-link" data-view="approvals">Exceptions &amp; Approvals</button>
+
+            <div class="nav-label">Portals</div>
+            <a class="nav-link" href="/banking.html" style="text-decoration:none;">Customer Banking &rarr;</a>
         </nav>
 
         <div class="sidebar-foot">
+            <div class="sys-row">
+                <span>Operator</span>
+                <select id="ops-user-switch" style="font-size:11px;padding:2px 4px;border:1px solid var(--border);border-radius:4px;">
+                    <option value="op_vikram">op_vikram (Ops)</option>
+                    <option value="maker_alice">maker_alice (Maker)</option>
+                    <option value="checker_bob">checker_bob (Checker)</option>
+                </select>
+            </div>
             <div class="sys-row">
                 <span>Core API</span>
                 <span class="dot-status"><i class="dot ok"></i>8080</span>

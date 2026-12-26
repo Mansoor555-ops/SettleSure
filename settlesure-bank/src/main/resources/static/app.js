@@ -356,4 +356,21 @@ document.getElementById("btn-reconcile").addEventListener("click", async () => {
 document.getElementById("search-input").addEventListener("input", () => renderPayments(filterPayments()));
 document.getElementById("btn-refresh").addEventListener("click", refreshAll);
 
-refreshAll();
+async function ensureOpsSession(username) {
+    const me = await fetch("/api/v1/auth/me").then(r => r.json());
+    if (!me.authenticated || (username && me.username !== username)) {
+        const body = new URLSearchParams({ username: username || "op_vikram", password: "password" });
+        await fetch("/api/v1/auth/login", { method: "POST", body });
+    }
+    const updated = await fetch("/api/v1/auth/me").then(r => r.json());
+    const sel = document.getElementById("ops-user-switch");
+    if (sel && updated.username) sel.value = updated.username;
+}
+
+document.getElementById("ops-user-switch").addEventListener("change", async (e) => {
+    await ensureOpsSession(e.target.value);
+    showToast(`Signed in as ${e.target.value}`);
+    refreshAll();
+});
+
+ensureOpsSession().then(refreshAll);

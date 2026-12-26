@@ -14,6 +14,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -46,6 +47,7 @@ class Phase2PaymentInitiationTest {
     private JdbcClient jdbcClient;
 
     @Test
+    @WithMockUser(username = "op_vikram", roles = "OPERATOR")
     void initiatesIdempotentlyCancelsAndEnforcesLifecycleInvariants() throws Exception {
         String cust = "CUST-P2-" + UUID.randomUUID();
         ledgerService.postJournal(new PostJournalCommand(
