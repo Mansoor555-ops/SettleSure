@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: settlesure-bank
+  datasource:
+    url: jdbc:postgresql://localhost:5432/settlesure_dev?currentSchema=settlesure
+    username: settlesure_app
+    password: settlesure_dev_pw
+  flyway:
+    enabled: true
+    schemas: settlesure
+    default-schema: settlesure

@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SettleSure — Payment Operations</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="shell">
+    <aside class="sidebar">
+        <div class="brand">
+            <span class="brand-name">SettleSure</span>
+            <span class="brand-sub">Payment Operations</span>
+        </div>
+
+        <nav class="nav">
+            <div class="nav-label">Operations</div>
+            <button class="nav-link active" data-view="payments">Payment Instructions</button>
+            <button class="nav-link" data-view="fault-lab">Rail Simulation</button>
+
+            <div class="nav-label">Accounting</div>
+            <button class="nav-link" data-view="ledger">General Ledger</button>
+            <button class="nav-link" data-view="reconciliation">Reconciliation</button>
+
+            <div class="nav-label">Controls</div>
+            <button class="nav-link" data-view="approvals">Exceptions &amp; Approvals</button>
+        </nav>
+
+        <div class="sidebar-foot">
+            <div class="sys-row">
+                <span>Core API</span>
+                <span class="dot-status"><i class="dot ok"></i>8080</span>
+            </div>
+            <div class="sys-row">
+                <span>External Rail</span>
+                <span id="simrail-status" class="dot-status"><i class="dot warn"></i>8081</span>
+            </div>
+            <div class="sys-row">
+                <span>Rail Mode</span>
+                <span id="simrail-mode" class="mono">—</span>
+            </div>
+        </div>
+    </aside>
+
+    <div class="main">
+        <header class="header">
+            <div class="header-left">
+                <h1 id="view-title">Payment Instructions</h1>
+            </div>
+            <div class="header-actions">
+                <input id="search-input" class="search" type="search" placeholder="Filter reference, account, rail key...">
+                <button id="btn-open-fund" class="btn btn-secondary">Fund Account</button>
+                <button id="btn-open-pay" class="btn btn-primary">+ New Payment</button>
+                <button id="btn-process-outbox" class="btn btn-secondary">
+                    Dispatch Queue <span id="outbox-badge" class="count">0</span>
+                </button>
+            </div>
+        </header>
+
+        <section class="metrics-bar">
+            <div class="metric">
+                <span class="metric-label">Unresolved</span>
+                <span class="metric-val" id="kpi-unresolved">0</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Open Exceptions</span>
+                <span class="metric-val warn" id="kpi-investigations">0</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Outbox Queue</span>
+                <span class="metric-val" id="kpi-outbox">0</span>
+            </div>
+            <div class="metric">
+                <span class="metric-label">Trial Balance Variance</span>
+                <span class="metric-val ok" id="kpi-trial">₹0.00</span>
+            </div>
+        </section>
+
+        <div class="views">
+            <!-- PAYMENT INSTRUCTIONS -->
+            <section id="view-payments" class="view active">
+                <div class="surface">
+                    <div class="surface-head">
+                        <span class="surface-title">Recent Instructions</span>
+                        <button id="btn-refresh" class="btn btn-text">Refresh</button>
+                    </div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Reference</th>
+                                <th>Source &rarr; Beneficiary</th>
+                                <th class="num">Amount</th>
+                                <th>Instruction</th>
+                                <th>Dispatch</th>
+                                <th>Rail Outcome</th>
+                                <th>Settlement</th>
+                                <th>Exception</th>
+                                <th class="num">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="payments-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RAIL SIMULATION -->
+            <section id="view-fault-lab" class="view">
+                <div class="surface pad">
+                    <div class="surface-title" style="margin-bottom:4px;">External Rail Response Mode (:8081)</div>
+                    <p class="muted" style="margin:0 0 16px;">Select how the external rail responds to incoming payment dispatches.</p>
+                    <div class="scenario-grid" id="scenario-grid"></div>
+                </div>
+            </section>
+
+            <!-- GENERAL LEDGER -->
+            <section id="view-ledger" class="view">
+                <div class="split">
+                    <div class="surface">
+                        <div class="surface-head"><span class="surface-title">Account Balances</span></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr><th>Code</th><th>Account</th><th>Sub-Account</th><th class="num">Balance</th></tr>
+                                </thead>
+                                <tbody id="balances-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="surface">
+                        <div class="surface-head"><span class="surface-title">Journal Lines</span></div>
+                        <div class="table-wrap">
+                            <table>
+                                <thead>
+                                <tr><th>Type</th><th>Account</th><th>Dir</th><th class="num">Amount</th></tr>
+                                </thead>
+                                <tbody id="journals-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- RECONCILIATION -->
+            <section id="view-reconciliation" class="view">
+                <div class="surface pad">
+                    <div class="surface-head" style="padding:0 0 14px;border:none;">
+                        <span class="surface-title">3-Way Settlement &amp; Nostro Reconciliation</span>
+                        <button id="btn-fill-sample-csv" class="btn btn-secondary">Load Latest Confirmed Payment</button>
+                    </div>
+                    <div class="split">
+                        <label>External Rail Settlement CSV
+                            <textarea id="rail-csv" rows="6" placeholder="rail_correlation_key,amount_minor,currency,rail_status"></textarea>
+                        </label>
+                        <label>Nostro Bank Statement CSV
+                            <textarea id="nostro-csv" rows="6" placeholder="statement_ref,rail_correlation_key,amount_minor,currency,direction,batch_ref"></textarea>
+                        </label>
+                    </div>
+                    <button id="btn-reconcile" class="btn btn-primary">Run 3-Way Match</button>
+                    <pre id="recon-result" class="output-box">No reconciliation run in this session.</pre>
+                </div>
+            </section>
+
+            <!-- EXCEPTIONS & APPROVALS -->
+            <section id="view-approvals" class="view">
+                <div class="surface">
+                    <div class="surface-head"><span class="surface-title">Exception Cases &amp; Dual-Control Approvals</span></div>
+                    <div class="table-wrap">
+                        <table>
+                            <thead>
+                            <tr>
+                                <th>Case</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Approval</th>
+                                <th>Maker / Checker</th>
+                                <th class="num">Actions</th>
+                            </tr>
+                            </thead>
+                            <tbody id="investigations-tbody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL FOR NEW PAYMENT / FUND ACCOUNT -->
+<div id="modal-backdrop" class="backdrop hidden"></div>
+<div id="modal-pay" class="modal hidden">
+    <div class="modal-head">
+        <h2>New Payment Instruction</h2>
+        <button class="btn btn-text" onclick="closeModals()">Close</button>
+    </div>
+    <form id="form-pay" class="modal-body">
+        <label>Source Account
+            <input type="text" id="pay-source" value="CUST-101" required>
+        </label>
+        <label>Beneficiary Reference
+            <input type="text" id="pay-dest" value="BENEF-HDFC-9921" required>
+        </label>
+        <label>Amount (Paise)
+            <input type="number" id="pay-amount" value="15000" min="1" required>
+        </label>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+            <button type="submit" class="btn btn-primary">Submit Payment</button>
+        </div>
+    </form>
+</div>
+
+<div id="modal-fund" class="modal hidden">
+    <div class="modal-head">
+        <h2>Fund Customer Account</h2>
+        <button class="btn btn-text" onclick="closeModals()">Close</button>
+    </div>
+    <form id="form-seed" class="modal-body">
+        <label>Account ID
+            <input type="text" id="seed-account" value="CUST-101" required>
+        </label>
+        <label>Amount (Paise)
+            <input type="number" id="seed-amount" value="500000" min="1" required>
+        </label>
+        <div class="modal-foot">
+            <button type="button" class="btn btn-secondary" onclick="closeModals()">Cancel</button>
+            <button type="submit" class="btn btn-primary">Credit Account</button>
+        </div>
+    </form>
+</div>
+
+<!-- RIGHT INSPECTOR DRAWER -->
+<aside id="inspector-drawer" class="drawer hidden">
+    <div class="drawer-head">
+        <div>
+            <h2 id="drawer-title">Payment Details</h2>
+            <div id="drawer-subtitle" class="mono muted"></div>
+        </div>
+        <button id="btn-close-drawer" class="btn btn-text">Close</button>
+    </div>
+    <div id="drawer-body" class="drawer-body"></div>
+</aside>
+
+<div id="toast" class="toast hidden"></div>
+<script src="/app.js"></script>
+</body>
+</html>

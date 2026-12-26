@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/settlesure_test?currentSchema=simrail
+    username: simrail_app
+    password: simrail_dev_pw
+  flyway:
+    enabled: true
+    schemas: simrail
+    default-schema: simrail
