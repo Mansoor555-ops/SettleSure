@@ -142,23 +142,38 @@ Module boundaries are verified automatically on every build by **ArchUnit** (`Mo
 
 ## Quickstart
 
-### Prerequisites
+### Option 1: Docker Compose (Fastest — Zero Local Setup)
+Clone the repository and start PostgreSQL 17, SimRail (`:8081`), and SettleSure Bank (`:8080`) with one command:
+```bash
+git clone https://github.com/Mansoor555-ops/SettleSure.git
+cd SettleSure
+docker compose up --build
+```
+Then open:
+- **Operations Console**: `http://localhost:8080/` (operator switcher for `op_vikram`, `maker_alice`, `checker_bob`)
+- **Customer Banking Portal**: `http://localhost:8080/banking.html` (login: `cust_rahul` / `password`)
+
+---
+
+### Option 2: Native Windows + PostgreSQL 17
+
+#### Prerequisites
 - **Java 21+** (Maven Wrapper `mvnw.cmd` is included—no global Maven install required)
 - **PostgreSQL 16 or 17** running locally on port `5432`
 
-### 1. Initialize Databases, Schemas & Roles
+#### 1. Initialize Databases, Schemas & Roles
 Run as the PostgreSQL superuser (`postgres`):
 ```bat
 "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -f scripts\db\01_init_databases_and_roles.sql
 ```
 
-### 2. Run the Full Verification Suite
+#### 2. Run the Full Verification Suite
 Executes unit tests, Flyway migrations, PostgreSQL trigger & concurrency tests, ArchUnit boundary checks, SimRail tests, and the Read-Only Oracle:
 ```bat
 .\mvnw.cmd test
 ```
 
-### 3. Launch Both Processes & Operations Console
+#### 3. Launch Both Processes & Operations Console
 Start **SimRail** (`:8081`) and **SettleSure Bank** (`:8080`) in two terminals:
 ```bat
 .\mvnw.cmd -pl simrail spring-boot:run
