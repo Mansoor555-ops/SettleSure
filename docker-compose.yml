@@ -1,0 +1,54 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: settlesure-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: settlesure_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./scripts/db/01_init_databases_and_roles.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d settlesure_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  simrail:
+    build:
+      context: .
+      target: simrail
+    container_name: settlesure-simrail
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/settlesure_dev?currentSchema=simrail
+      SPRING_DATASOURCE_USERNAME: simrail_app
+      SPRING_DATASOURCE_PASSWORD: simrail_dev_pw
+    ports:
+      - "8081:8081"
+
+  settlesure-bank:
+    build:
+      context: .
+      target: settlesure-bank
+    container_name: settlesure-bank
+    depends_on:
+      postgres:
+        condition: service_healthy
+      simrail:
+        condition: service_started
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/settlesure_dev?currentSchema=settlesure
+      SPRING_DATASOURCE_USERNAME: settlesure_app
+      SPRING_DATASOURCE_PASSWORD: settlesure_dev_pw
+      SETTLESURE_SIMRAIL_BASE_URL: http://simrail:8081
+    ports:
+      - "8080:8080"
+
+volumes:
+  pgdata:
